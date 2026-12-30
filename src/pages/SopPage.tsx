@@ -24,6 +24,12 @@ const STAGES = [
     when: 'Setup tidak sah (M5/M15/H1 atau spread > had > 2 min)',
     choices: 'A keluar awal · B kekal SL asal · C kecilkan posisi 50%',
     sound: 'Kuat'
+  },
+  {
+    stage: 'Stage 5',
+    when: '24 jam selepas entry dan TP/SL belum kena (dikira dari masa entry)',
+    choices: 'A tutup trade (time stop) · B kekalkan trade · C kecilkan posisi 50%',
+    sound: 'Kuat'
   }
 ];
 
@@ -81,16 +87,16 @@ export function SopPage() {
               </tr>
               <tr>
                 <td>5. Pengurusan</td>
-                <td>Alert Stage 1–4 di halaman Active Trade.</td>
-                <td>SOP Stage 1–4</td>
-                <td>SOP Stage 1–4</td>
+                <td>Alert Stage 1–5 di halaman Active Trade.</td>
+                <td>SOP Stage 1–5</td>
+                <td>SOP Stage 1–5</td>
               </tr>
             </tbody>
           </table>
         </div>
         <p className="muted small">
           <b>Intraday</b> sesuai untuk trade yang dipegang beberapa jam hingga sehari. <b>Scalping</b> guna trigger M5 untuk
-          kemasukan lebih pantas; bias dan setup tetap dari H4 dan H1. Backtest menganggap time stop 24 jam untuk setiap trade.
+          kemasukan lebih pantas; bias dan setup tetap dari H4 dan H1. Time stop 24 jam (Stage 5) dikira dari masa entry, sama seperti backtest: alert berbunyi bila trade sudah buka 24 jam dan TP/SL belum kena.
         </p>
       </Card>
 
@@ -189,7 +195,7 @@ export function SopPage() {
 
       <Card
         title="7. Pengurusan trade — Trailing & Exit Alert SOP"
-        subtitle="Alert sahaja. Tiada penutupan automatik. Pilihan dibuat di halaman Active Trade. Dalam sleeping window, Stage 2/3 ditahan; Stage 1/4 dihantar dengan label [SLEEP HOURS]."
+        subtitle="Alert sahaja. Tiada penutupan automatik. Pilihan dibuat di halaman Active Trade. Dalam sleeping window, Stage 2/3 ditahan; Stage 1, 4 dan 5 dihantar dengan label [SLEEP HOURS]."
       >
         <div className="table-wrap">
           <table>
@@ -216,7 +222,7 @@ export function SopPage() {
         <p className="muted small">
           SL hanya boleh bergerak ke arah lebih selamat (BUY lebih tinggi, SELL lebih rendah). Stage 3 berulang untuk setiap swing
           baharu; amaran “noisy” jika kurang 5 minit antara swing. Stage 4 mengikut jenis setup: breakout M5 close kembali dalam zon,
-          BBMA M15 close lawan MA50, atau H1 close lawan EMA50 H1.
+          BBMA M15 close lawan MA50, atau H1 close lawan EMA50 H1. Stage 5 (time stop) mengira 24 jam dari masa entry; dalam backtest trade ditutup pada harga close, dalam live anda pilih untuk tutup, kekalkan atau kecilkan 50%.
         </p>
       </Card>
 

@@ -46,7 +46,7 @@ export default defineConfig({
     netlifyFunctionDevServer(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/icon-192.png', 'icons/icon-512.png'],
+      includeAssets: ['icons/icon-192.png', 'icons/icon-512.png', 'sounds/notify.mp3'],
       manifest: {
         name: 'Tanya Sarah',
         short_name: 'Tanya Sarah',
@@ -64,7 +64,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,woff2,mp3}'],
         navigateFallback: '/index.html',
         runtimeCaching: [
           {

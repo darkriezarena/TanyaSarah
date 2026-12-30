@@ -3,6 +3,10 @@ import { loadSound } from './store';
 let audioCtx: AudioContext | null = null;
 let objectUrl: string | null = null;
 let cachedAudio: { name: string; size: number; el: HTMLAudioElement } | null = null;
+let defaultAudio: HTMLAudioElement | null = null;
+
+/** Default Tanya Sarah notification sound (bundled for offline use). */
+export const DEFAULT_ALERT_SOUND_URL = '/sounds/notify.mp3';
 
 export type AlertLevel = 'none' | 'soft' | 'loud';
 
@@ -41,11 +45,11 @@ export function playBeep(volume = 1): void {
   });
 }
 
-/** Play the uploaded sound if present, otherwise the default beep. */
+/** Play the uploaded sound if present; otherwise the Tanya Sarah notification sound, then the beep as last fallback. */
 export async function playAlertSound(volume = 1): Promise<void> {
   const stored = await loadSound();
   if (!stored) {
-    playBeep(volume);
+    await playDefaultSound(volume);
     return;
   }
   try {
@@ -58,6 +62,19 @@ export async function playAlertSound(volume = 1): Promise<void> {
     cachedAudio.el.currentTime = 0;
     cachedAudio.el.volume = Math.max(0.05, Math.min(1, volume));
     await cachedAudio.el.play();
+  } catch {
+    await playDefaultSound(volume);
+  }
+}
+
+/** Play the bundled default notification sound. Falls back to the beep if the file cannot play. */
+export async function playDefaultSound(volume = 1): Promise<void> {
+  try {
+    if (!defaultAudio) defaultAudio = new Audio(DEFAULT_ALERT_SOUND_URL);
+    defaultAudio.pause();
+    defaultAudio.currentTime = 0;
+    defaultAudio.volume = Math.max(0.05, Math.min(1, volume));
+    await defaultAudio.play();
   } catch {
     playBeep(volume);
   }

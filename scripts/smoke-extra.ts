@@ -9,6 +9,7 @@ import {
   partialCloseManually,
   protectedBePrice,
   structureSlPrice,
+  TIME_STOP_MS,
   trailingConfigFromSettings,
   type TrailingMarket
 } from '../src/lib/trailing';
@@ -215,8 +216,28 @@ check('Broker spread > 3.5 pip for > 2 min', ev.invalidation.some((r) => r.code 
 ev = evaluateTrade({ ...t5, spreadWideSince: T + 60_000 - 60_000 }, market(3501.5, { m5: m5Above, now: T + 60_000, config: wideCfg }));
 check('Broker spread > limit for 1 min is not invalidation yet', !ev.invalidation.some((r) => r.code === 'SPREAD_WIDE'));
 
+console.log('\n--- Trailing SOP: Stage 5 (time stop 24 jam) ---');
+let tTime = createTradeFromSignal(signal, settings, T);
+ev = evaluateTrade(tTime, market(3500.2, { now: T + TIME_STOP_MS - 60_000 }));
+check('no time stop before 24 hours', !ev.pending.some((p) => p.stage === 5) && ev.reached.s5 === false);
+ev = evaluateTrade(tTime, market(3500.2, { now: T + TIME_STOP_MS }));
+const p5 = ev.pending.find((p) => p.stage === 5);
+check('Stage 5 pending at 24 hours from entry, loud, options A/B/C', !!p5 && p5.loud && p5.options.map((o) => o.id).join('') === 'ABC', p5?.title);
+check('Stage 5 message and note mention 24 jam / entry', !!p5 && /24 jam/.test(p5.message) && /entry/.test(p5.note ?? ''));
+res = applyChoice(tTime, 5, 'A', market(3501, { now: T + TIME_STOP_MS }));
+check('Stage 5 A closes trade with summary', res.trade.status === 'closed' && res.trade.decisions.s5 === 'A' && res.journal.some((e) => e.kind === 'summary'), `status=${res.trade.status}`);
+check('Stage 5 A journal records stage 5', res.journal.some((e) => e.kind === 'stage' && e.stage === 5));
+res = applyChoice(tTime, 5, 'B', market(3500.2, { now: T + TIME_STOP_MS }));
+check(
+  'Stage 5 B keeps trade and clears the alert',
+  res.trade.status === 'open' && res.trade.decisions.s5 === 'B' &&
+    !evaluateTrade(res.trade, market(3500.2, { now: T + TIME_STOP_MS + 60_000 })).pending.some((p) => p.stage === 5)
+);
+res = applyChoice(tTime, 5, 'C', market(3501, { now: T + TIME_STOP_MS }));
+check('Stage 5 C reduces 50% and keeps trade open', res.trade.partials.length === 1 && res.trade.partials[0].pct === 50 && res.trade.status === 'open');
+
 console.log('\n--- Quick actions & closing ---');
-let t6: ActiveTrade = { ...createTradeFromSignal(signal, settings, T), reached: { s1: true, s2: false, s3: false, s4: false } };
+let t6: ActiveTrade = { ...createTradeFromSignal(signal, settings, T), reached: { s1: true, s2: false, s3: false, s4: false, s5: false } };
 res = partialCloseManually(t6, 3502.5, 50, T + 120_000);
 check('Manual partial close 50%', res.trade.partials.length === 1 && res.trade.partials[0].pct === 50);
 res = closeTradeManually(res.trade, 3503, T + 180_000);

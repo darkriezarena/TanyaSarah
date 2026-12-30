@@ -10,6 +10,7 @@
  *   Stage 2  1.2R reached          A protected BE · B keep · C BE + 10 pip
  *   Stage 3  1.5R + new swing      A structure SL · B keep · C tighter 0.1×ATR · D looser 0.5×ATR
  *   Stage 4  invalidation          A exit early · B keep SL · C reduce 50%
+ *   Stage 5  time stop 24 hours    A close trade · B keep trade · C reduce 50%
  *
  * Pure functions only (no DOM, no timers) so they can be unit-tested in Node.
  */
@@ -36,8 +37,12 @@ export const STAGE_LABELS: Record<TradeStage, string> = {
   1: '1R dicapai',
   2: 'Protected BE',
   3: 'Structure Trail',
-  4: 'Invalidation'
+  4: 'Invalidation',
+  5: 'Time stop 24 jam'
 };
+
+/** Live time stop: 24 hours after the entry time (same rule as the backtest). */
+export const TIME_STOP_MS = 24 * 3600_000;
 
 export function trailingConfigFromSettings(s: Settings): TrailingConfig {
   return {
@@ -100,7 +105,7 @@ function baseTrade(partial: {
     breakoutBuffer: partial.breakoutBuffer,
     h4BiasAtEntry: partial.h4BiasAtEntry,
     status: 'open',
-    reached: { s1: false, s2: false, s3: false, s4: false },
+    reached: { s1: false, s2: false, s3: false, s4: false, s5: false },
     decisions: {},
     partials: [],
     slHistory: [{ at: partial.createdAt, sl: round5(partial.sl), reason: 'SL asal' }],
@@ -379,7 +384,8 @@ export function evaluateTrade(trade: ActiveTrade, market: TrailingMarket): Trade
     s1: trade.reached.s1 || priceR >= config.r1,
     s2: trade.reached.s2 || priceR >= config.r2,
     s3: trade.reached.s3 || priceR >= config.r3,
-    s4: trade.reached.s4
+    s4: trade.reached.s4,
+    s5: trade.reached.s5 || now - trade.createdAt >= TIME_STOP_MS
   };
 
   const atrM15Arr = atr(market.m15, 14);
@@ -476,6 +482,25 @@ export function evaluateTrade(trade: ActiveTrade, market: TrailingMarket): Trade
         note: 'PWA tidak menutup posisi secara automatik — keputusan di tangan anda.',
         alertKey: `s4-${trade.id}-${invalidationKey}`,
         meta: { reasons: invalidation.map((r) => r.text) }
+      });
+    }
+
+    // Stage 5 — 24 hour time stop counted from the entry time (same rule as the backtest)
+    if (reached.s5 && trade.decisions.s5 === undefined) {
+      const remainingPct = Math.max(0, 100 - closedPct(trade));
+      const halfPct = Math.min(50, remainingPct);
+      pending.push({
+        stage: 5,
+        title: `${STAGE_LABELS[5]} — pilih tindakan`,
+        message: `Trade ${trade.direction.toUpperCase()} ${trade.entry.toFixed(2)} sudah buka 24 jam dan TP/SL belum kena. Backtest menutup trade ini pada harga close; di sini anda pilih tindakan (harga semasa ${price.toFixed(2)}).`,
+        loud: true,
+        options: [
+          { id: 'A', label: 'Tutup trade sekarang (time stop)', hint: `Tutup semua di ${price.toFixed(2)}` },
+          { id: 'B', label: 'Kekalkan trade', hint: `SL ${trade.sl.toFixed(2)} · TP ${trade.tp1.toFixed(2)} kekal` },
+          { id: 'C', label: `Kecilkan posisi ${halfPct}%`, hint: `Tutup ${halfPct}% di ${price.toFixed(2)}, baki diteruskan` }
+        ],
+        note: 'Time stop dikira 24 jam dari masa entry. PWA tidak menutup posisi secara automatik — jika pilih A, tutup secara manual di MT4/MT5.',
+        alertKey: `s5-${trade.id}`
       });
     }
 
@@ -629,8 +654,8 @@ function round2(n: number): number {
 /** Journal summary for a closed trade: stages reached, choices, final PnL vs original-SL simulation. */
 export function summaryEntry(trade: ActiveTrade): JournalEntry {
   const now = trade.closedAt ?? Date.now();
-  const stages = ([1, 2, 3, 4] as const).filter((s) => trade.reached[`s${s}`]);
-  const choices = (['s1', 's2', 's3', 's4'] as const)
+  const stages = ([1, 2, 3, 4, 5] as const).filter((s) => trade.reached[`s${s}`]);
+  const choices = (['s1', 's2', 's3', 's4', 's5'] as const)
     .filter((k) => trade.decisions[k] !== undefined)
     .map((k) => `${k.toUpperCase().replace('S', 'Stage ')}:${trade.decisions[k]}`)
     .join(', ');
@@ -771,6 +796,23 @@ export function applyChoice(
       next.partials = addPartial(next, price, 50, 'Stage 4 — kecilkan posisi 50%', now);
       label = 'Kecilkan posisi 50%';
       note = `Tutup 50% di ${price.toFixed(2)}; baki ${100 - closedPct(next)}%.`;
+    } else {
+      return { trade, journal: [] };
+    }
+  } else if (stage === 5) {
+    next.decisions.s5 = choice;
+    if (choice === 'A') {
+      label = 'Tutup trade (time stop 24 jam)';
+      note = `Time stop 24 jam: tutup semua di ${price.toFixed(2)}.`;
+      next = closeAt(next, price, now, 'Stage 5 — time stop 24 jam');
+    } else if (choice === 'B') {
+      label = 'Kekalkan trade';
+      note = `Time stop 24 jam diabaikan; trade diteruskan dengan SL ${trade.sl.toFixed(2)}.`;
+    } else if (choice === 'C') {
+      const pct = Math.min(50, Math.max(0, 100 - closedPct(trade)));
+      next.partials = addPartial(next, price, pct, 'Stage 5 — time stop kecilkan 50%', now);
+      label = `Kecilkan posisi ${pct}% (time stop)`;
+      note = `Time stop 24 jam: tutup ${pct}% di ${price.toFixed(2)}; baki ${100 - closedPct(next)}%.`;
     } else {
       return { trade, journal: [] };
     }

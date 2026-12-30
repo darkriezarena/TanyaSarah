@@ -66,8 +66,13 @@ PWA ini ialah pembantu alert: ia mencadang, anda pilih, tiada penutupan automati
 | 2 | Harga +1.2R | A Protected BE · B kekal · C BE + 10 pip |
 | 3 | Harga +1.5R + swing baharu | A SL ikut struktur · B kekal · C rapat · D longgar |
 | 4 | Setup tidak sah | A keluar awal · B kekal · C kecilkan 50% |
+| 5 | Trade sudah buka 24 jam dari masa entry dan TP/SL belum kena | A tutup trade (time stop) · B kekalkan trade · C kecilkan 50% |
 
-Dalam sleeping window, alert Stage 2/3 ditahan. Stage 1 dan 4 tetap dihantar dengan label `[SLEEP HOURS]`.
+Dalam sleeping window, alert Stage 2/3 ditahan. Stage 1, 4 dan 5 tetap dihantar dengan label `[SLEEP HOURS]`.
+
+**Time stop 24 jam** dikira dari masa entry, sama seperti backtest: entry 14:00 → alert berbunyi selepas 14:00 keesokan harinya jika TP/SL belum kena. PWA cadang sahaja; anda tutup atau kekalkan trade secara manual di MT4/MT5.
+
+**Bunyi alert:** semua alert menggunakan bunyi notifikasi Tanya Sarah (fail mp3 terbina dalam app, berfungsi offline). Bunyi custom masih boleh dimuat naik di Settings.
 
 ---
 

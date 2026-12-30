@@ -166,7 +166,7 @@ export interface TrailingConfig {
 
 /* ------------------------- Trailing SOP (Active Trade) ------------------------- */
 
-export type TradeStage = 0 | 1 | 2 | 3 | 4;
+export type TradeStage = 0 | 1 | 2 | 3 | 4 | 5;
 
 export interface StageLogEntry {
   at: number;
@@ -210,10 +210,10 @@ export interface ActiveTrade {
   breakoutBuffer?: number;
   h4BiasAtEntry?: Bias;
   status: 'open' | 'closed';
-  /** Stages whose price trigger was reached (historical record). */
-  reached: { s1: boolean; s2: boolean; s3: boolean; s4: boolean };
+  /** Stages whose trigger was reached (historical record). s5 = 24 hour time stop. */
+  reached: { s1: boolean; s2: boolean; s3: boolean; s4: boolean; s5: boolean };
   /** Choice picked by the user at each stage (undefined = pending). */
-  decisions: { s1?: string; s2?: string; s3?: string; s4?: string };
+  decisions: { s1?: string; s2?: string; s3?: string; s4?: string; s5?: string };
   /** Swing timestamp last actioned at Stage 3 (so each new swing asks again). */
   s3ActedSwingAt?: number;
   /** Invalidation-reason key last acknowledged at Stage 4. */

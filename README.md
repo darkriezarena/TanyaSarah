@@ -178,10 +178,12 @@ PWA ialah “alert assistant”: ia cadang dengan harga tepat + sebab, pengguna 
 | 2 | Harga +1.2R (`trailR2`, 1.0–1.5R) | A Protected BE = entry + max(5–8 pip, 0.05×ATR H1) · B kekal · C BE + 10 pip | Lembut |
 | 3 | Harga +1.5R (`trailR3`, 1.2–2.0R) **dan** swing baharu (M15 default; M5/M15/H1 configurable) | A SL = swing ∓ 0.25×ATR M15 · B kekal · C rapat 0.1×ATR · D longgar 0.5×ATR | Lembut |
 | 4 | Invalidation: M5 close kembali dalam zon breakout (setup breakout) · M15 close lawan MA50 (setup BBMA) · H1 close lawan bias H4 asal (EMA50 H1) · spread > had selama > 2 min | A keluar awal · B kekal SL asal · C kecilkan posisi 50% | Kuat |
+| 5 | Time stop 24 jam dari masa entry (`TIME_STOP_MS`), TP/SL belum kena — sama seperti backtest | A tutup trade (time stop) · B kekalkan trade · C kecilkan posisi 50% | Kuat |
 
 - SL hanya dibenarkan bergerak ke arah lebih selamat (BUY lebih tinggi, SELL lebih rendah).
 - Stage 3 berulang untuk setiap swing baharu; amaran “noisy” jika < 5 minit antara swing.
-- **Sleeping window**: alert Stage 2/3 ditahan; Stage 1 & 4 tetap dihantar dengan label `[SLEEP HOURS]` (luar sesi lain: `[SESSION CLOSED]`). Pilihan masih boleh dibuat di halaman Active Trade.
+- **Sleeping window**: alert Stage 2/3 ditahan; Stage 1, 4 & 5 tetap dihantar dengan label `[SLEEP HOURS]` (luar sesi lain: `[SESSION CLOSED]`). Pilihan masih boleh dibuat di halaman Active Trade.
+- **Bunyi lalai**: `public/sounds/notify.mp3` (fail mp3 terbina dalam app, di-precache service worker). `playAlertSound()` guna bunyi custom yang dimuat naik jika ada; jika tiada, bunyi lalai ini; beep dua tona hanya fallback. Stage 5 guna bunyi kuat.
 - Kad Active Trade: entry, SL semasa, TP1/TP2, lot, PnL anggaran (termasuk partial), progress bar Stage 1/2/3, kiraan pip & harga ke stage seterusnya, butang pantas Modify SL / Partial close / Close trade, log keputusan stage, sejarah SL & swing.
 - Journal: setiap pilihan direkod (`kind: 'stage'`), dan ringkasan trade ditutup (`kind: 'summary'`) menyimpan stage dicapai, pilihan, PnL akhir, R, dan `simOriginalSlPnl` (simulasi SL asal dikekalkan tanpa partial/SL move).
 

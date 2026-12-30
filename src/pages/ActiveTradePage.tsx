@@ -4,6 +4,7 @@ import { useTrades, type TradesValue } from '../state/trades';
 import { Card, Field, NumberInput, Pill, Stat } from '../components/ui';
 import {
   STAGE_LABELS,
+  TIME_STOP_MS,
   closedPct,
   priceMovePips,
   rPrice,
@@ -66,6 +67,13 @@ function TradeCard({ trade, tv }: { trade: ActiveTrade; tv: TradesValue }) {
   const next = ev?.nextTarget ?? null;
   const nonOpen = session.status !== 'OPEN';
   const hiddenSoftAlerts = nonOpen && ev ? ev.pending.filter((p) => p.stage === 2 || p.stage === 3) : [];
+  const timeStopAt = trade.createdAt + TIME_STOP_MS;
+  const timeStopLeft = timeStopAt - (market?.now ?? Date.now());
+  const fmtLeft = (ms: number) => {
+    const m = Math.max(0, Math.round(ms / 60000));
+    const h = Math.floor(m / 60);
+    return h > 0 ? `${h}j ${m % 60}m` : `${m}m`;
+  };
 
   const applySl = () => {
     const n = Number(slInput);
@@ -122,6 +130,11 @@ function TradeCard({ trade, tv }: { trade: ActiveTrade; tv: TradesValue }) {
           </small>
         </div>
       </div>
+      <p className="muted small">
+        {timeStopLeft > 0
+          ? `Time stop 24 jam (dari masa entry): ${fmtLeft(timeStopLeft)} lagi, pada ${fmtDate(timeStopAt)} MYT.`
+          : `Time stop 24 jam sudah tiba (${fmtDate(timeStopAt)} MYT) — semak alert Stage 5.`}
+      </p>
 
       {ev && ev.pending.length > 0 && (
         <div className="stack">
@@ -211,8 +224,8 @@ function TradeCard({ trade, tv }: { trade: ActiveTrade; tv: TradesValue }) {
       {nonOpen && (
         <p className="muted small">
           {session.status === 'SLEEPING_WINDOW'
-            ? 'SLEEP HOURS: Stage 1 & 4 masih dihantar dengan label SLEEP HOURS; alert Stage 2/3 ditahan sehingga 08:00 MYT.'
-            : 'Sesi ditutup: alert Stage 2/3 ditahan.'}
+            ? 'SLEEP HOURS: Stage 1, 4 & 5 masih dihantar dengan label SLEEP HOURS; alert Stage 2/3 ditahan sehingga 08:00 MYT.'
+            : 'Sesi ditutup: alert Stage 1, 4 & 5 masih dihantar; alert Stage 2/3 ditahan.'}
         </p>
       )}
     </Card>
@@ -373,8 +386,8 @@ export function ActiveTradePage({ onNavigate }: { onNavigate: (p: PageId) => voi
                     <td>{t.lot.toFixed(2)}</td>
                     <td className={(t.realizedPnl ?? 0) >= 0 ? 'tone-good' : 'tone-bad'}>{fmtMoney(t.realizedPnl ?? 0)}</td>
                     <td className={(t.simOriginalSlPnl ?? 0) >= 0 ? 'tone-good' : 'tone-bad'}>{fmtMoney(t.simOriginalSlPnl ?? 0)}</td>
-                    <td>{([1, 2, 3, 4] as const).filter((s) => t.reached[`s${s}`]).join(', ') || '—'}</td>
-                    <td>{(['s1', 's2', 's3', 's4'] as const).filter((k) => t.decisions[k]).map((k) => `${k.toUpperCase()}:${t.decisions[k]}`).join(' ') || '—'}</td>
+                    <td>{([1, 2, 3, 4, 5] as const).filter((s) => t.reached[`s${s}`]).join(', ') || '—'}</td>
+                    <td>{(['s1', 's2', 's3', 's4', 's5'] as const).filter((k) => t.decisions[k]).map((k) => `${k.toUpperCase()}:${t.decisions[k]}`).join(' ') || '—'}</td>
                     <td>
                       <button className="btn btn-ghost btn-small" type="button" onClick={() => tv.removeTrade(t.id)}>
                         Padam

@@ -13,7 +13,7 @@ import {
 } from '../lib/store';
 import { testTwelveKey } from '../lib/twelvedata';
 import { sourceLabel } from '../lib/data';
-import { playBeep, previewSound, requestNotificationPermission } from '../lib/alerts';
+import { playAlertSound, previewSound, requestNotificationPermission } from '../lib/alerts';
 import type { Timeframe } from '../lib/types';
 
 export function SettingsPage() {
@@ -70,7 +70,7 @@ export function SettingsPage() {
     setSoundPreview('');
     setSoundInfo('');
     updateSettings({ soundName: 'default' });
-    setMessage('Bunyi custom dipadam. Bunyi beep default akan digunakan.');
+    setMessage('Bunyi custom dipadam. Bunyi notifikasi Tanya Sarah (default) akan digunakan.');
   };
 
   const askPermission = async () => {
@@ -364,21 +364,21 @@ export function SettingsPage() {
               Benarkan notifikasi
             </button>
           </div>
-          <Field label="Upload bunyi custom (mp3 / wav, maks 2 MB)" hint={soundInfo || 'Belum ada fail — beep default digunakan.'}>
+          <Field label="Upload bunyi custom (mp3 / wav, maks 2 MB)" hint={soundInfo || 'Belum ada fail — bunyi notifikasi Tanya Sarah digunakan.'}>
             <input type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" onChange={(e) => void onUpload(e.target.files?.[0])} />
           </Field>
           <div className="row gap wrap">
             <button
               className="btn btn-ghost btn-small"
               type="button"
-              onClick={() => (soundPreview ? previewSound(soundPreview, 1) : playBeep(1))}
+              onClick={() => (soundPreview ? previewSound(soundPreview, 1) : void playAlertSound(1))}
             >
               Uji bunyi (kuat)
             </button>
             <button
               className="btn btn-ghost btn-small"
               type="button"
-              onClick={() => (soundPreview ? previewSound(soundPreview, 0.45) : playBeep(0.45))}
+              onClick={() => (soundPreview ? previewSound(soundPreview, 0.45) : void playAlertSound(0.45))}
             >
               Uji bunyi (lembut)
             </button>
@@ -389,7 +389,8 @@ export function SettingsPage() {
           <p className="muted small">
             Fail audio disimpan sebagai Blob dalam IndexedDB. Object URL dijana semasa alert dan dimainkan melalui Audio API. Browser
             tidak menyokong fail bunyi terus dalam Notification API, jadi notifikasi dipaparkan senyap sambil bunyi dimainkan. Tanpa
-            bunyi custom, beep default dua tona digunakan.
+            bunyi custom, bunyi notifikasi Tanya Sarah (fail mp3 terbina dalam app) digunakan. Beep dua tona hanya sebagai fallback jika
+            fail itu gagal dimainkan.
           </p>
         </Card>
       </div>
