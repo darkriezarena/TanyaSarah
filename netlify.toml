@@ -1,0 +1,24 @@
+# Netlify configuration — static PWA + one keyless fallback function.
+# XAU/USD spot, candles, signals and backtest use Twelve Data BYOK in the browser.
+# No API keys or secrets are stored here or in the function.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# /api/* → the single fallback function (Kraken/news/benchmark, keyless).
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+# SPA fallback for the PWA (client-side navigation).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
