@@ -564,6 +564,54 @@ export function BacktestPage() {
                 <Stat label="Anggaran kos" value={fmtMoney(report.estimatedCost)} hint={`${fmtMoney(report.costPerTrade)} / trade`} />
               </div>
 
+              <h3>Long (BUY) vs Short (SELL)</h3>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Arah</th>
+                      <th>Trade</th>
+                      <th>Menang</th>
+                      <th>Kalah</th>
+                      <th>Win rate</th>
+                      <th>Untung kasar</th>
+                      <th>Rugi kasar</th>
+                      <th>PnL bersih</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(['buy', 'sell'] as const).map((dir) => {
+                      const s = report[dir];
+                      return (
+                        <tr key={dir}>
+                          <td className={dir === 'buy' ? 'tone-good' : 'tone-bad'}>{dir === 'buy' ? 'BUY (Long)' : 'SELL (Short)'}</td>
+                          <td>{s.trades}</td>
+                          <td>{s.wins}</td>
+                          <td>{s.losses}</td>
+                          <td>{s.winRate.toFixed(1)}%</td>
+                          <td className="tone-good">{fmtMoney(s.grossProfit)}</td>
+                          <td className="tone-bad">{fmtMoney(-s.grossLoss)}</td>
+                          <td className={s.pnl >= 0 ? 'tone-good' : 'tone-bad'}>{fmtMoney(s.pnl)}</td>
+                        </tr>
+                      );
+                    })}
+                    <tr>
+                      <td><b>Jumlah</b></td>
+                      <td>{result.trades.length}</td>
+                      <td>{report.buy.wins + report.sell.wins}</td>
+                      <td>{report.buy.losses + report.sell.losses}</td>
+                      <td>{result.metrics.winRate.toFixed(1)}%</td>
+                      <td className="tone-good">{fmtMoney(report.buy.grossProfit + report.sell.grossProfit)}</td>
+                      <td className="tone-bad">{fmtMoney(-(report.buy.grossLoss + report.sell.grossLoss))}</td>
+                      <td className={report.buy.pnl + report.sell.pnl >= 0 ? 'tone-good' : 'tone-bad'}>
+                        {fmtMoney(report.buy.pnl + report.sell.pnl)}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                {result.trades.length === 0 && <div className="empty">Tiada trade untuk dipecahkan ikut arah.</div>}
+              </div>
+
               <h3>Penemuan</h3>
               <ul className="report-list">
                 {report.findings.map((f, i) => (
@@ -602,21 +650,28 @@ export function BacktestPage() {
               </div>
 
               <h3>Taburan exit</h3>
+              <p className="muted small">
+                Cara trade ditutup dalam backtest. TP dan SL ialah had asal. Time stop dan Hujung data ialah penutupan paksa bila had itu belum kena.
+              </p>
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
                       <th>Cara keluar</th>
+                      <th>Maksud</th>
                       <th>Bilangan</th>
                       <th>Peratus</th>
+                      <th>PnL</th>
                     </tr>
                   </thead>
                   <tbody>
                     {report.exits.map((e) => (
-                      <tr key={e.label}>
+                      <tr key={e.key}>
                         <td>{e.label}</td>
+                        <td className="muted small">{e.description}</td>
                         <td>{e.count}</td>
                         <td>{e.pct.toFixed(1)}%</td>
+                        <td className={e.pnl >= 0 ? 'tone-good' : 'tone-bad'}>{fmtMoney(e.pnl)}</td>
                       </tr>
                     ))}
                   </tbody>

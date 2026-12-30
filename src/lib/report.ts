@@ -16,12 +16,33 @@ export interface PeriodRow {
   pnl: number;
 }
 
+export interface DirectionStats {
+  trades: number;
+  wins: number;
+  losses: number;
+  winRate: number;
+  /** Sum of winning trades (USD). */
+  grossProfit: number;
+  /** Sum of losing trades (USD, positive number). */
+  grossLoss: number;
+  pnl: number;
+}
+
+export interface ExitStat {
+  key: Trade['exitReason'];
+  label: string;
+  description: string;
+  count: number;
+  pct: number;
+  pnl: number;
+}
+
 export interface BacktestReport {
   days: number;
   tradesPerMonth: number;
-  buy: { trades: number; winRate: number; pnl: number };
-  sell: { trades: number; winRate: number; pnl: number };
-  exits: Array<{ label: string; count: number; pct: number }>;
+  buy: DirectionStats;
+  sell: DirectionStats;
+  exits: ExitStat[];
   avgWinR: number;
   avgLossR: number;
   payoff: number;
@@ -37,12 +58,32 @@ export interface BacktestReport {
   verdict: { label: string; tone: ReportTone };
 }
 
-const EXIT_ORDER: Array<{ key: Trade['exitReason']; label: string }> = [
-  { key: 'TP1', label: 'TP' },
-  { key: 'TRAIL', label: 'Trail SL' },
-  { key: 'SL', label: 'SL' },
-  { key: 'TIME', label: 'Time stop' },
-  { key: 'END', label: 'Hujung data' }
+const EXIT_ORDER: Array<{ key: Trade['exitReason']; label: string; description: string }> = [
+  {
+    key: 'TP1',
+    label: 'TP (Take Profit)',
+    description: 'Harga capai TP. Trade ditutup untung penuh (TP = SL × R).'
+  },
+  {
+    key: 'TRAIL',
+    label: 'Trail SL',
+    description: 'Kena trailing stop (hanya bila Trailing ON). SL sudah bergerak ke BE atau ikut harga; biasanya untung kecil atau impas.'
+  },
+  {
+    key: 'SL',
+    label: 'SL (Stop Loss)',
+    description: 'Harga capai SL asal. Trade ditutup rugi.'
+  },
+  {
+    key: 'TIME',
+    label: 'Time stop',
+    description: 'Trade sudah buka 24 jam dan harga belum capai TP atau SL. Trade ditutup pada harga close; boleh untung atau rugi kecil.'
+  },
+  {
+    key: 'END',
+    label: 'Hujung data',
+    description: 'Backtest tamat ketika trade masih terbuka. Trade ditutup pada harga close terakhir.'
+  }
 ];
 
 /** MYT (UTC+8) month or year label for a unix-seconds timestamp. */
@@ -51,13 +92,24 @@ function mytBucket(unixSec: number, unit: 'bulan' | 'tahun'): string {
   return unit === 'bulan' ? iso.slice(0, 7) : iso.slice(0, 4);
 }
 
-function directionStats(trades: Trade[]) {
-  const wins = trades.filter((t) => t.pnl > 0).length;
+function directionStats(trades: Trade[]): DirectionStats {
+  const winners = trades.filter((t) => t.pnl > 0);
+  const losers = trades.filter((t) => t.pnl < 0);
+  const grossProfit = winners.reduce((a, t) => a + t.pnl, 0);
+  const grossLoss = Math.abs(losers.reduce((a, t) => a + t.pnl, 0));
   return {
     trades: trades.length,
-    winRate: trades.length ? (wins / trades.length) * 100 : 0,
+    wins: winners.length,
+    losses: losers.length,
+    winRate: trades.length ? (winners.length / trades.length) * 100 : 0,
+    grossProfit,
+    grossLoss,
     pnl: trades.reduce((a, t) => a + t.pnl, 0)
   };
+}
+
+function directionLine(name: 'BUY' | 'SELL', kind: 'long' | 'short', s: DirectionStats): string {
+  return `${name} (${kind}) ${s.trades} trade: ${s.wins} menang / ${s.losses} kalah (WR ${s.winRate.toFixed(1)}%), untung kasar +$${s.grossProfit.toFixed(2)}, rugi kasar −$${s.grossLoss.toFixed(2)}, bersih ${s.pnl >= 0 ? '+' : '−'}$${Math.abs(s.pnl).toFixed(2)}.`;
 }
 
 function streaks(trades: Trade[]): { maxWins: number; maxLosses: number } {
@@ -97,9 +149,16 @@ export function analyzeBacktest(result: BacktestResult, segments: SegmentResult[
   const payoff = avgLossR > 0 ? avgWinR / avgLossR : avgWinR > 0 ? Infinity : 0;
   const st = streaks(trades);
 
-  const exits = EXIT_ORDER.map(({ key, label }) => {
-    const count = trades.filter((t) => t.exitReason === key).length;
-    return { label, count, pct: trades.length ? (count / trades.length) * 100 : 0 };
+  const exits: ExitStat[] = EXIT_ORDER.map(({ key, label, description }) => {
+    const list = trades.filter((t) => t.exitReason === key);
+    return {
+      key,
+      label,
+      description,
+      count: list.length,
+      pct: trades.length ? (list.length / trades.length) * 100 : 0,
+      pnl: list.reduce((a, t) => a + t.pnl, 0)
+    };
   });
 
   const periodUnit: 'bulan' | 'tahun' = days > 540 ? 'tahun' : 'bulan';
@@ -206,7 +265,7 @@ export function analyzeBacktest(result: BacktestResult, segments: SegmentResult[
     const sellStats = directionStats(sells);
     findings.push({
       tone: 'info',
-      text: `BUY ${buyStats.trades} trade (WR ${buyStats.winRate.toFixed(1)}%, ${buyStats.pnl >= 0 ? '+' : '−'}$${Math.abs(buyStats.pnl).toFixed(2)}) · SELL ${sellStats.trades} trade (WR ${sellStats.winRate.toFixed(1)}%, ${sellStats.pnl >= 0 ? '+' : '−'}$${Math.abs(sellStats.pnl).toFixed(2)}).`
+      text: `${directionLine('BUY', 'long', buyStats)} ${directionLine('SELL', 'short', sellStats)}`
     });
     if (buyStats.trades >= 5 && sellStats.trades >= 5) {
       if (buyStats.pnl < 0 && buyStats.trades >= sellStats.trades * 0.4) {
@@ -217,8 +276,8 @@ export function analyzeBacktest(result: BacktestResult, segments: SegmentResult[
       }
     }
 
-    const tpCount = exits.find((e) => e.label === 'TP')?.count ?? 0;
-    const trailCount = exits.find((e) => e.label === 'Trail SL')?.count ?? 0;
+    const tpCount = exits.find((e) => e.key === 'TP1')?.count ?? 0;
+    const trailCount = exits.find((e) => e.key === 'TRAIL')?.count ?? 0;
     if (options.trailing) {
       findings.push({
         tone: 'info',
@@ -227,7 +286,7 @@ export function analyzeBacktest(result: BacktestResult, segments: SegmentResult[
     } else {
       findings.push({
         tone: 'info',
-        text: `Trailing OFF: ${tpCount} trade kena TP dan ${exits.find((e) => e.label === 'SL')?.count ?? 0} kena SL — sama seperti isyarat live.`
+        text: `Trailing OFF: ${tpCount} trade kena TP dan ${exits.find((e) => e.key === 'SL')?.count ?? 0} kena SL — sama seperti isyarat live.`
       });
     }
 

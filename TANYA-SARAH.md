@@ -12,7 +12,7 @@ PWA analisis XAU/USD (emas) berbilang timeframe (MTF). App ini membantu anda mem
 |---|---|
 | **Dashboard** | Harga spot XAU/USD, status sesi, isyarat aktif, kad Active Trade, ringkasan prestasi (expectancy, win rate, drawdown, benchmark S&P 500). |
 | **Chart** | Carta candle H4/H1/M15/M5 dengan EMA, Bollinger, SNR dan trendline. |
-| **Signals** | Isyarat sah untuk hari ini + butang **I Entered** untuk rekod trade. |
+| **Signals** | Dua kotak isyarat serentak: **Intraday (M15)** dan **Scalping (M5)**. Setiap kotak ada isyarat sah dan butang **I Entered** untuk rekod trade. |
 | **Active Trade** | Trailing & Exit Alert SOP Stage 0–4 untuk trade yang sedang berjalan (harga manual MT4/MT5). |
 | **SOP** | Satu halaman menerangkan SOP penuh untuk Intraday dan Scalping: aliran H4→H1→M15/M5, peraturan bias/setup/trigger, tapisan wajib, eksekusi dan Stage 1–4. |
 | **Risk Calculator** | Kalkulator rujukan lot berdasarkan ekuiti, % risiko, SL dan nilai pip (JustMarkets). |
@@ -28,8 +28,9 @@ PWA analisis XAU/USD (emas) berbilang timeframe (MTF). App ini membantu anda mem
 - **H4** tentukan bias: bullish, bearish atau sideways. Sideways = tiada isyarat.
 - **H1** tentukan setup: engulfing, SNR breakout, trendline breakout, pullback atau mean reversion.
 - **M15 / M5** tentukan trigger: CSAK/CSD, re-entry, MA retest, momentum, engulfing atau breakout.
-  - Mod **Intraday**: H4 → H1 → M15.
-  - Mod **Scalping**: H4 → H1 → M5.
+  - Mod **Intraday**: H4 → H1 → M15 — dipaparkan dalam kotak Isyarat Intraday.
+  - Mod **Scalping**: H4 → H1 → M5 — dipaparkan dalam kotak Isyarat Scalping.
+  - Kedua-dua mod berjalan serentak, jadi kedua-dua kotak dikemas kini pada masa yang sama.
 - **SNR** guna preset Normal (20 bar, 0.50 × ATR).
 - **Waktu**: isyarat hanya 08:00–23:00 MYT, Isnin–Jumaat. 23:00–08:00 ialah *sleeping window* — tiada isyarat. Hujung minggu = sesi tutup.
 - **Berita**: impak tinggi = blackout ±30 min, impak sederhana = ±15 min.
@@ -77,7 +78,8 @@ Dalam sleeping window, alert Stage 2/3 ditahan. Stage 1 dan 4 tetap dihantar den
 - **Trailing ON/OFF**: ON memindahkan SL ke Protected BE selepas +1R, kemudian trail 1R di belakang harga terbaik.
 - Kos: spread 3.5 pip + slippage 0.3 pip (boleh ubah).
 - Metrik: pulangan, max drawdown, win rate, profit factor, expectancy, Sharpe, untung bersih USD, trade list, equity curve, walk-forward, CSV.
-- **Laporan analisis** di bahagian bawah selepas backtest: verdict, purata menang/kalah R, payoff, rentetan menang/kalah, anggaran kos, penemuan dan cadangan, prestasi setiap bulan (julat ≤ 1.5 tahun) atau tahun (MYT), serta taburan cara keluar (TP, Trail SL, SL, Time stop, hujung data).
+- **Laporan analisis** di bahagian bawah selepas backtest: verdict, purata menang/kalah R, payoff, rentetan menang/kalah, anggaran kos, penemuan dan cadangan, jadual **Long (BUY) vs Short (SELL)** (bilangan trade, menang, kalah, untung kasar, rugi kasar, PnL bersih), prestasi setiap bulan (julat ≤ 1.5 tahun) atau tahun (MYT), serta taburan cara keluar dengan maksud dan PnL.
+- **Cara keluar**: TP (harga capai take profit, untung penuh) · SL (harga capai stop loss asal, rugi) · Trail SL (kena trailing stop bila Trailing ON) · Time stop (trade buka 24 jam dan TP/SL belum kena, ditutup pada harga close) · Hujung data (backtest tamat ketika trade masih terbuka).
 
 ---
 

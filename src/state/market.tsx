@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { fetchCandles, fetchQuote } from '../lib/data';
-import { analyzeMarket, configFromSettings, prepare, triggerTimeframe, type MarketAnalysis } from '../lib/engine';
+import { analyzeMarket, configFromSettings, prepare, type MarketAnalysis } from '../lib/engine';
 import { newsStatus, type NewsStatus } from '../lib/news';
 import { demoNews } from '../lib/demo';
 import { notify } from '../lib/alerts';
@@ -83,15 +83,13 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     };
   }, [settings?.staleSeconds, settings?.twelveDataKey, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Candles: only the timeframes needed for the active mode (H4, H1 and the
-  // trigger TF: M15 for Intraday, M5 for Scalping). Other timeframes are
-  // fetched on demand via ensureCandles() and served from the cache (M5 5m,
-  // M15 15m, H1 1h, H4 4h) to protect the 800 calls/day quota.
+  // Candles: both modes run together, so H4, H1, M15 (Intraday) and M5
+  // (Scalping) are always loaded and refreshed. Cache TTL (M5 5m, M15 15m,
+  // H1 1h, H4 4h) keeps quota use low.
   useEffect(() => {
     if (!settings) return;
     let cancelled = false;
-    const trigger = triggerTimeframe(settings.mode);
-    const tfs: Timeframe[] = ['H4', 'H1', trigger];
+    const tfs: Timeframe[] = ['H4', 'H1', 'M15', 'M5'];
     const key = settings.twelveDataKey;
     const load = async () => {
       const results = await Promise.all(tfs.map((tf) => fetchCandles(tf, 500, key)));
@@ -111,7 +109,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       clearInterval(id);
     };
-  }, [refreshKey, settings?.mode, settings?.twelveDataKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [refreshKey, settings?.twelveDataKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ensureCandles = useCallback(
     (tf: Timeframe) => {

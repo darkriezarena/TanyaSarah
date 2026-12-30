@@ -70,6 +70,24 @@ ok('report days', Math.abs(rep.days - (res.coverage.to - res.coverage.from) / 86
 ok('report exit counts sum', rep.exits.reduce((a, e) => a + e.count, 0) === res.trades.length);
 ok('report rows trade sum', rep.rows.reduce((a, r) => a + r.trades, 0) === res.trades.length);
 ok('report buy+sell', rep.buy.trades + rep.sell.trades === res.trades.length);
+ok('report buy long/short split', rep.buy.wins + rep.buy.losses <= rep.buy.trades && rep.sell.wins + rep.sell.losses <= rep.sell.trades);
+ok(
+  'report buy/sell gross profit and loss',
+  rep.buy.grossProfit >= 0 && rep.buy.grossLoss >= 0 && rep.sell.grossProfit >= 0 && rep.sell.grossLoss >= 0 &&
+    Math.abs(rep.buy.grossProfit - rep.buy.grossLoss - rep.buy.pnl) < 0.05 &&
+    Math.abs(rep.sell.grossProfit - rep.sell.grossLoss - rep.sell.pnl) < 0.05
+);
+ok(
+  'report buy/sell pnl sums to total',
+  Math.abs(rep.buy.pnl + rep.sell.pnl - res.trades.reduce((a, t) => a + t.pnl, 0)) < 0.05
+);
+ok('report direction finding', rep.findings.some((f) => /BUY \(long\)/.test(f.text) && /SELL \(short\)/.test(f.text)));
+ok('report exits explained', rep.exits.every((e) => e.description.length > 10 && Number.isFinite(e.pnl)));
+ok('report exits have TP and SL', rep.exits.some((e) => e.key === 'TP1') && rep.exits.some((e) => e.key === 'SL'));
+ok(
+  'report exit pnl sums to total',
+  Math.abs(rep.exits.reduce((a, e) => a + e.pnl, 0) - res.trades.reduce((a, t) => a + t.pnl, 0)) < 0.05
+);
 ok('report findings', rep.findings.length >= 5, `${rep.findings.length}`);
 ok('report demo warning', rep.findings.some((f) => /demo/i.test(f.text)));
 ok('report verdict', !!rep.verdict.label);

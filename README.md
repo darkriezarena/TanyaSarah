@@ -206,7 +206,8 @@ Halaman **SOP** (`src/pages/SopPage.tsx`, nav `sop`) menerangkan keseluruhan SOP
 - **Trailing SL ON/OFF** (`trailing`): OFF = SL tetap sepanjang trade. ON = bila harga capai +`trailR1`R (default 1.0R), SL pindah ke Protected BE (entry + `protectedBePips`, default 6 pip); selepas itu SL trail 1R di belakang harga terbaik. SL hanya bergerak ke arah untung. Exit ditanda `TRAIL` jika kena trailing SL, `TP1` jika kena TP.
 - Time stop 24 jam; SL diutamakan jika SL & TP dalam candle sama; trailing dikemas kini selepas semakan SL/TP candle itu (tiada lookahead).
 - Metrik: total return %, max DD %, win rate, profit factor, expectancy, Sharpe, untung bersih (USD), bilangan trade (lot & status trailing dipaparkan), trade list, equity curve, walk-forward 3 segmen, CSV (tiada lajur TP2).
-- **Laporan analisis** di bahagian bawah keputusan (`src/lib/report.ts`, `analyzeBacktest`): verdict, purata menang/kalah R, payoff, rentetan menang/kalah, anggaran kos, penemuan (sampel, expectancy, drawdown, arah BUY/SELL, trailing, kos, walk-forward), prestasi setiap bulan (≤540 hari) atau tahun (MYT), dan taburan exit (TP / Trail SL / SL / Time stop / Hujung data).
+- **Laporan analisis** di bahagian bawah keputusan (`src/lib/report.ts`, `analyzeBacktest`): verdict, purata menang/kalah R, payoff, rentetan menang/kalah, anggaran kos, penemuan (sampel, expectancy, drawdown, arah BUY/SELL, trailing, kos, walk-forward), jadual **Long (BUY) vs Short (SELL)** (trade, menang, kalah, win rate, untung kasar, rugi kasar, PnL bersih), prestasi setiap bulan (≤540 hari) atau tahun (MYT), dan taburan exit dengan maksud + PnL (TP / Trail SL / SL / Time stop / Hujung data).
+- **Dua mod serentak**: `state/market.tsx` sentiasa memuatkan H4, H1, M15 dan M5, jadi `analyses.intraday` (M15) dan `analyses.scalping` (M5) dikira bersamaan. Halaman **Signals** memaparkan dua kotak berasingan — **Isyarat Intraday (M15)** dan **Isyarat Scalping (M5)** — masing-masing dengan SignalCard dan semakan peraturan sendiri.
 - Offline/demo: data demo sintetik untuk julat dipilih (sentiasa dilabel).
 
 ### 3.5 Berita (`src/lib/news.ts` + `NewsPage.tsx`)
@@ -279,7 +280,7 @@ Keputusan dijangka (telah dilihat):
 ### 5.2 Ujian manual (selepas `npm run dev` atau Netlify preview)
 1. **Dashboard**: bid/ask, label sumber + masa, jam MYT, status sesi, banner sleeping/spread/BYOK, kad Active Trade, Performance & expectancy (metrik, benchmark S&P 500, review tahunan).
 2. **Chart**: H4/H1/M15/M5; candle, EMA 20/50/200, Bollinger, SNR, trendline, marker isyarat; label sumber + `cache`/`basi`.
-3. **Signals**: dalam sesi 08:00–23:00 MYT semak isyarat + butang **I Entered**; di luar sesi: “Isyarat disekat”.
+3. **Signals**: dalam sesi 08:00–23:00 MYT semak dua kotak isyarat serentak — Intraday (M15) dan Scalping (M5) — masing-masing dengan butang **I Entered**; di luar sesi: “Isyarat disekat”.
 4. **Active Trade**: tambah trade manual (atau I Entered) → alert/progress Stage 1/2/3/4 → pilih A/B/C/D → SL berubah/log/journal; Modify SL, Partial close, Close trade; trade ditutup menunjukkan PnL vs simulasi SL asal.
 5. **Risk**: jadual lot $100/$1,000/$10,000; amaran min lot.
 6. **Backtest**: 2 tahun Intraday/Normal (demo atau live Kraken); isi Lot / SL / TP manual, cuba Trailing OFF dan ON; metrik (termasuk untung bersih), equity curve, walk-forward, trade list, CSV.
